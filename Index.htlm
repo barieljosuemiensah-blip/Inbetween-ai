@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbetween AI</title>
+<style>
+body {
+  background:#171923;
+  color:white;
+  font-family:Arial;
+  padding:20px;
+}
+h1 {color:#ed82ad}
+section {
+  background:#292d3a;
+  padding:15px;
+  margin:15px 0;
+  border-radius:12px;
+}
+button {
+  background:#ed82ad;
+  border:0;
+  padding:12px;
+  border-radius:8px;
+  margin:8px 0;
+}
+canvas {
+  max-width:100%;
+  background:white;
+  margin:8px 0;
+}
+</style>
+</head>
+<body>
+
+<h1>Inbetween AI</h1>
+<p>Assistant d'intervallage 2D</p>
+
+<section>
+<h3>Dessin A : pose de départ</h3>
+<input type="file" id="a" accept="image/*">
+<h3>Dessin B : pose d'arrivée</h3>
+<input type="file" id="b" accept="image/*">
+<br>
+<label>Nombre d'intervalles :</label>
+<input type="number" id="n" value="4" min="1" max="12">
+<br>
+<button onclick="generate()">Générer</button>
+</section>
+
+<section>
+<h3>Intervalles proposés</h3>
+<div id="results"></div>
+</section>
+
+<script>
+let A, B;
+
+function load(file, callback) {
+  let img = new Image();
+  img.onload = () => callback(img);
+  img.src = URL.createObjectURL(file);
+}
+
+document.getElementById('a').onchange = e =>
+  load(e.target.files[0], img => A = img);
+
+document.getElementById('b').onchange = e =>
+  load(e.target.files[0], img => B = img);
+
+function generate() {
+  if (!A || !B) {
+    alert("Importe les deux dessins !");
+    return;
+  }
+
+  let n = Math.min(12, Math.max(1,
+    Number(document.getElementById('n').value) || 4));
+
+  let w = Math.max(A.width, B.width);
+  let h = Math.max(A.height, B.height);
+
+  if (w * h > 16000000) {
+    alert("Images trop grandes !");
+    return;
+  }
+
+  let results = document.getElementById('results');
+  results.innerHTML = "";
+
+  for (let i = 1; i <= n; i++) {
+    let t = i / (n + 1);
+    let c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+
+    let ctx = c.getContext('2d');
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalAlpha = 1 - t;
+    ctx.drawImage(A, 0, 0, w, h);
+
+    ctx.globalAlpha = t;
+    ctx.drawImage(B, 0, 0, w, h);
+    ctx.globalAlpha = 1;
+
+    let box = document.createElement('div');
+    let check = document.createElement('input');
+    check.type = "checkbox";
+
+    let label = document.createElement('label');
+    label.textContent = " Valider cet intervalle";
+
+    let download = document.createElement('button');
+    download.textContent = "Télécharger PNG";
+
+    download.onclick = () => {
+      let link = document.createElement('a');
+      link.download = "intervalle-" + i + ".png";
+      link.href = c.toDataURL("image/png");
+      link.click();
+    };
+
+    box.innerHTML = "<h4>Intervalle " + i + "</h4>";
+    box.append(c, document.createElement('br'),
+      check, label, document.createElement('br'), download);
+
+    results.appendChild(box);
+  }
+}
+</script>
+</body>
+</html>
